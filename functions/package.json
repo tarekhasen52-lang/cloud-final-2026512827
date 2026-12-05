@@ -1,0 +1,6 @@
+{
+  "name": "sensecloud-s06-functions",
+  "version": "1.0.0",
+  "scripts": { "test": "node shared/calc.test.js" },
+  "dependencies": { "@azure/cosmos": "^4.0.0" }
+}

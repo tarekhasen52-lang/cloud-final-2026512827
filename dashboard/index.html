@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SenseCloud - Museum Archive Room (S06)</title>
+<script src="https://cdn.jsdelivr.net/npm/@microsoft/signalr@8.0.7/dist/browser/signalr.min.js"></script>
+<style>
+  :root { --paper:#f3efe6; --ink:#2b2620; --dry:#d9822b; --stable:#2f7d4f; --moist:#b3261e; --idle:#6b6459; }
+  * { box-sizing: border-box; }
+  body { font-family: Georgia, "Times New Roman", serif; background: var(--paper); color: var(--ink);
+         max-width: 760px; margin: 2rem auto; padding: 0 1rem; line-height: 1.5; }
+  h1 { font-size: 1.6rem; margin-bottom: .2rem; }
+  .sub { color: var(--idle); margin-top: 0; }
+  .card { padding: 1.5rem; border-radius: 6px; color: #fff; background: var(--idle); transition: background .3s; }
+  .big { font-size: 3.4rem; margin: 0; font-weight: 700; }
+  .arrow { font-size: 3.4rem; margin-left: .5rem; }
+  .st-TOO-DRY { background: var(--dry); } .st-STABLE { background: var(--stable); } .st-TOO-MOIST { background: var(--moist); }
+  table { width: 100%; border-collapse: collapse; margin-top: .5rem; }
+  td, th { padding: 6px 8px; border-bottom: 1px solid #d8d1c2; text-align: left; }
+  .tag { padding: 1px 8px; border-radius: 10px; color: #fff; font-size: .85rem; }
+  pre { background: #e9e3d4; padding: .8rem; overflow-x: auto; font-size: .85rem; }
+  #conn { font-size: .85rem; color: var(--idle); }
+  @media (max-width: 520px) { .big, .arrow { font-size: 2.4rem; } }
+</style>
+</head>
+<body>
+<h1>Museum Archive Room</h1>
+<p class="sub">Scenario S06 - device s06-2026512827 - <span id="conn">connecting...</span></p>
+
+<div id="card" class="card">
+  <p class="big"><span id="abs">--</span> g/m&sup3;<span id="arrow" class="arrow" title="trend vs previous reading">&rarr;</span></p>
+  <p>Status: <b id="status">--</b> &nbsp; Temperature: <span id="t">--</span> &deg;C &nbsp; Humidity: <span id="h">--</span> %</p>
+</div>
+
+<h3>Recent readings</h3>
+<table><thead><tr><th>Time</th><th>T (&deg;C)</th><th>RH (%)</th><th>absHumidity</th><th>Status</th></tr></thead>
+<tbody id="rows"></tbody></table>
+
+<h3>Latest hourly summaries</h3>
+<pre id="sum">loading...</pre>
+
+<script>
+// Change to your Function App URL (no trailing slash)
+const API = "https://YOUR-FUNCTION-APP.azurewebsites.net";
+const COLORS = { "TOO DRY": "#d9822b", "STABLE": "#2f7d4f", "TOO MOIST": "#b3261e" };
+let prev = null;   // previous absHumidity
+
+function trend(cur, before) {
+  if (before === null) return "\u2192";
+  const d = cur - before;
+  return d > 0.2 ? "\u2191" : d < -0.2 ? "\u2193" : "\u2192";
+}
+function show(r, before) {
+  document.getElementById("abs").textContent = r.absHumidity.toFixed(2);
+  document.getElementById("arrow").textContent = trend(r.absHumidity, before);
+  document.getElementById("status").textContent = r.status;
+  document.getElementById("t").textContent = r.temperature;
+  document.getElementById("h").textContent = r.humidity;
+  document.getElementById("card").className = "card st-" + r.status.replace(/ /g, "-");
+}
+function addRow(r, top) {
+  const tr = document.createElement("tr");
+  [new Date(r.ts).toLocaleTimeString(), r.temperature, r.humidity, r.absHumidity.toFixed(2)].forEach(v => {
+    const td = document.createElement("td"); td.textContent = v; tr.append(td);
+  });
+  const td = document.createElement("td");
+  const s = document.createElement("span");
+  s.className = "tag"; s.textContent = r.status; s.style.background = COLORS[r.status] || "#777";
+  td.append(s); tr.append(td);
+  const body = document.getElementById("rows");
+  top ? body.prepend(tr) : body.append(tr);
+  while (body.children.length > 15) body.lastChild.remove();
+}
+
+async function init() {
+  const list = await (await fetch(API + "/api/getReadings")).json();   // newest first
+  if (list.length) {
+    list.forEach(r => addRow(r, false));
+    show(list[0], list[1] ? list[1].absHumidity : null);
+    prev = list[0].absHumidity;
+  }
+  try {
+    const s = await (await fetch(API + "/api/getSummaries")).json();
+    document.getElementById("sum").textContent = s.length ? JSON.stringify(s, null, 2) : "no summary yet (first one appears after the next full hour)";
+  } catch (e) { document.getElementById("sum").textContent = "could not load summaries"; }
+
+  const conn = new signalR.HubConnectionBuilder().withUrl(API + "/api").withAutomaticReconnect().build();
+  conn.on("newReading", r => { show(r, prev); prev = r.absHumidity; addRow(r, true); });
+  conn.onreconnecting(() => document.getElementById("conn").textContent = "reconnecting...");
+  conn.onreconnected(() => document.getElementById("conn").textContent = "live");
+  await conn.start();
+  document.getElementById("conn").textContent = "live";
+}
+init().catch(e => { console.error(e); document.getElementById("conn").textContent = "error - see console"; });
+</script>
+</body>
+</html>

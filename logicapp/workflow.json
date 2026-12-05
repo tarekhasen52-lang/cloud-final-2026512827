@@ -1,0 +1,21 @@
+{
+  "NOTE": "Template only. After building the Logic App in the portal, open Code view and paste the REAL JSON over this file (mask subscription/connection IDs).",
+  "definition": {
+    "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+    "triggers": {
+      "When_a_resource_event_occurs": { "type": "ApiConnectionWebhook", "description": "Event Grid: IoT Hub Device Telemetry, filter data.body.humidity NumberNotInRange 40-60" }
+    },
+    "actions": {
+      "Send_an_email_(V2)": {
+        "type": "ApiConnection",
+        "inputs": {
+          "body": {
+            "To": "YOUR_EMAIL@example.com",
+            "Subject": "[S06] Museum ALERT: @{triggerBody()?['data']?['body']?['temperature']} C, @{triggerBody()?['data']?['body']?['humidity']} %",
+            "Body": "<p>Device: @{triggerBody()?['data']?['systemProperties']?['iothub-connection-device-id']}</p><p>Temperature: @{triggerBody()?['data']?['body']?['temperature']} C</p><p>Humidity: @{triggerBody()?['data']?['body']?['humidity']} %</p>"
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "author": "Hasan Muhammad Tarek",
+  "editor": "wokwi",
+  "parts": [
+    { "type": "board-esp32-s3-devkitc-1", "id": "esp", "top": 0, "left": 0, "attrs": {} },
+    { "type": "wokwi-dht22", "id": "dht", "top": -60, "left": 140, "attrs": {} }
+  ],
+  "connections": [
+    ["esp:TX", "$serialMonitor:RX", ""],
+    ["esp:RX", "$serialMonitor:TX", ""],
+    ["dht:VCC", "esp:3V3", "red", ["v0"]],
+    ["dht:GND", "esp:GND.1", "black", ["v0"]],
+    ["dht:SDA", "esp:15", "green", ["v0"]]
+  ],
+  "dependencies": {}
+}

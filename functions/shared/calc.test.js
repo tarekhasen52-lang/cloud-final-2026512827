@@ -1,0 +1,10 @@
+const assert = require("assert");
+const { absHumidity, statusOf } = require("./calc");
+assert.strictEqual(absHumidity(20, 50), 8.64);
+assert.strictEqual(statusOf(8.64), "STABLE");
+assert.strictEqual(absHumidity(22, 75), 14.56);
+assert.strictEqual(statusOf(14.56), "TOO MOIST");
+assert.strictEqual(statusOf(6), "STABLE");
+assert.strictEqual(statusOf(10), "TOO MOIST");
+assert.strictEqual(statusOf(5.99), "TOO DRY");
+console.log("both test vectors + band edges OK");

@@ -1,0 +1,11 @@
+{
+  "bindings": [
+    { "authLevel": "anonymous", "type": "httpTrigger", "direction": "in",
+      "name": "req", "methods": ["get"] },
+    { "type": "http", "direction": "out", "name": "res" },
+    { "type": "cosmosDB", "direction": "in", "name": "docs",
+      "databaseName": "sensecloud", "containerName": "readings",
+      "connection": "COSMOS_CONN",
+      "sqlQuery": "SELECT TOP 30 c.deviceId, c.temperature, c.humidity, c.absHumidity, c.status, c.ts FROM c WHERE c.type = 'reading' ORDER BY c.ts DESC" }
+  ]
+}
