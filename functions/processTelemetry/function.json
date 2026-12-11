@@ -4,7 +4,7 @@
       "eventHubName": "%IOTHUB_EH_NAME%", "connection": "IOTHUB_EH_CONN",
       "consumerGroup": "$Default", "cardinality": "many" },
     { "type": "cosmosDB", "direction": "out", "name": "outDocs",
-      "databaseName": "sensecloud", "containerName": "readings",
+      "databaseName": "iotdb", "containerName": "telemetry",
       "connection": "COSMOS_CONN" },
     { "type": "signalR", "direction": "out", "name": "signalRMessages",
       "hubName": "telemetry", "connectionStringSetting": "AzureSignalRConnectionString" }

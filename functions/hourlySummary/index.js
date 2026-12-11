@@ -3,7 +3,7 @@ const DEVICE = "s06-2026512827";
 
 module.exports = async function (context, timer) {
   const client = new CosmosClient(process.env.COSMOS_CONN);
-  const container = client.database("sensecloud").container("readings");
+  const container = client.database("iotdb").container("telemetry");
   const to = new Date();
   const from = new Date(to.getTime() - 3600 * 1000);
 

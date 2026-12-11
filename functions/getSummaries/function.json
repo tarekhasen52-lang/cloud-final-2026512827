@@ -4,7 +4,7 @@
       "name": "req", "methods": ["get"] },
     { "type": "http", "direction": "out", "name": "res" },
     { "type": "cosmosDB", "direction": "in", "name": "docs",
-      "databaseName": "sensecloud", "containerName": "readings",
+      "databaseName": "iotdb", "containerName": "telemetry",
       "connection": "COSMOS_CONN",
       "sqlQuery": "SELECT TOP 5 c.deviceId, c['from'], c['to'], c.count, c.temperature, c.humidity, c.absHumidity FROM c WHERE c.type = 'summary' ORDER BY c['to'] DESC" }
   ]

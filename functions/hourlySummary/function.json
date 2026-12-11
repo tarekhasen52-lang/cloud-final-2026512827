@@ -2,7 +2,7 @@
   "bindings": [
     { "type": "timerTrigger", "direction": "in", "name": "timer", "schedule": "0 0 * * * *" },
     { "type": "cosmosDB", "direction": "out", "name": "outSummary",
-      "databaseName": "sensecloud", "containerName": "readings",
+      "databaseName": "iotdb", "containerName": "telemetry",
       "connection": "COSMOS_CONN" }
   ]
 }
