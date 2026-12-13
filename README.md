@@ -59,9 +59,9 @@ Both test vectors were sent from Wokwi and the results match (see `docs/evidence
 
 **How it works.** The Function runs a Cosmos SQL query with `COUNT`, `AVG`, `MIN` and `MAX` over the readings of the last 60 minutes for my device (partition key `/deviceId`). The result is written with an output binding. I reused the existing container so I did not need extra throughput in the free-tier account.
 
-**Why I chose it.** TODO: write this in your own words (for example: no self-study service needed, it reuses what I built in class: timer trigger, Cosmos query, HTTP API and dashboard).
+**Why I chose it.** C4 does not need a new Azure service, so it fits the free student subscription. It reuses what we learned in class (timer trigger, Cosmos DB query, HTTP API, dashboard), and I wanted to understand how aggregate queries and scheduled Functions work.
 
-**Status / evidence.** TODO: update this after you checked the summary document (screenshot `docs/evidence/hourly-summary.png`).
+**Status / evidence.** The timer Function and the `getSummaries` API are deployed and the dashboard has a section for the latest summaries. Summary documents are written only when the last hour has readings; I am still verifying the stored summary document. 
 
 ## Problems and solutions
 
