@@ -1,54 +1,94 @@
 # SenseCloud - Museum Archive Room (S06)
 
-**Name:** Hasan Muhammad Tarek | **Student ID:** 2026512827 | **Scenario:** S06 | **Customer:** City museum archive room (paper and textiles, stable moisture)
+**Name:** Hasan Muhammad Tarek (하산 무하마드 타렉) | **Student ID:** 2026512827 | **Scenario:** S06 | **Customer:** City museum archive room (paper and textiles, moisture must stay stable)
+
+**Live dashboard:** https://sc0698217.z12.web.core.windows.net
 
 ## Architecture
 
 ```
-Wokwi ESP32-S3 + DHT22 --MQTT/TLS--> IoT Hub (s06-2026512827)
-  |- route to-blob   --> Blob Storage (raw archive)
-  |- route to-events --> built-in events --> Function processTelemetry --> Cosmos DB (+ absHumidity, status)
-  |                                                          '--> Azure SignalR --> Dashboard (live)
-  |- Event Grid (Device Telemetry, humidity not in 40-60) --> Logic App --> Email
-  '- Azure Monitor alert (no telemetry 15 min) --> Action group --> Email
-Dashboard --HTTP--> getReadings / getSummaries (Functions, CORS) --> Cosmos DB
-Timer Function hourlySummary (hourly) --> Cosmos DB summary documents
+Wokwi ESP32-S3 + DHT22 --MQTT/TLS (one connection)--> IoT Hub "Optivision" (device s06-2026512827)
+  |- route to-blob   --> Blob Storage (sc0698217 / telemetry-archive)       [raw archive]
+  |- route to-events --> built-in events endpoint --> Function processTelemetry
+  |                         |--> Cosmos DB (visionit / iotdb / telemetry): absHumidity + status
+  |                         '--> Azure SignalR (sensecloud-signalr1998) --> Dashboard (live)
+  |- Event Grid subscription (DeviceTelemetry, filter data.body.humidity not in 40-60)
+  |                         --> Logic App sc06-alert-logic --> SMTP --> Email
+  '- Azure Monitor metric alert s06-silent-device (no telemetry for 15 min) --> action group ag-s06 --> Email
+Dashboard (static website on Blob Storage) --HTTP--> getReadings / getSummaries / negotiate (Functions, CORS)
+Timer Function hourlySummary (every hour) --> Cosmos DB summary documents --> getSummaries --> Dashboard
 ```
-TODO: replace with a drawn diagram (draw.io / mermaid) and save as `docs/architecture.png`.
 
 ## Resource inventory
-All resources are tagged `course = cloud-final`, `scenario = S06`.
+
+All resources used by the project carry the tags `course = cloud-final` and `scenario = S06`.
 
 | Resource name | Type | Tier / plan | Region | Tags |
 |---|---|---|---|---|
-| TODO | IoT Hub | F1 | TODO | course, scenario |
-| TODO | Storage account | Standard LRS | TODO | course, scenario |
-| TODO | Cosmos DB account | Free tier | TODO | course, scenario |
-| TODO | Function App (+ plan, App Insights) | Consumption | TODO | course, scenario |
-| TODO | Azure SignalR | Free / Serverless | TODO | course, scenario |
-| TODO | Logic App | Consumption | TODO | course, scenario |
-| TODO | Event Grid system topic | - | TODO | course, scenario |
-| TODO | Alert rule + Action group | - | TODO | course, scenario |
+| Optivision | IoT Hub (reused from labs) | F1 (free) | koreacentral | course=cloud-final, scenario=S06 |
+| sc0698217 | Storage account (archive + static website) | Standard LRS | koreacentral | course=cloud-final, scenario=S06 |
+| visionit | Cosmos DB account (reused, free tier; db `iotdb`, container `telemetry`) | Free tier | koreacentral | course=cloud-final, scenario=S06 |
+| sc06-func-47085 | Function App | Consumption | koreacentral | course=cloud-final, scenario=S06 |
+| sensecloud-signalr1998 | Azure SignalR (reused from labs, Serverless mode) | Free / Serverless | koreacentral | course=cloud-final, scenario=S06 |
+| sc06-alert-logic | Logic App | Consumption | koreacentral | course=cloud-final, scenario=S06 |
+| LogicApp... (auto-created) | Event Grid subscription on the IoT Hub | - | koreacentral | - |
+| s06-silent-device | Azure Monitor metric alert rule | - | global | course=cloud-final, scenario=S06 |
+| ag-s06 | Action group (email) | - | global | course=cloud-final, scenario=S06 |
+| s06-budget | Cost Management budget (monthly, 5,000 KRW, alert at 80 %) | - | - | - |
 
 ## Derived metric and status
-`absHumidity = 6.112 * exp(17.67*T/(T+243.5)) * RH * 2.1674 / (273.15+T)`, rounded to 2 decimals, stored as `absHumidity`.
-Status is chosen from the **rounded** value: below 6 = TOO DRY, 6 up to (not including) 10 = STABLE, 10 or higher = TOO MOIST.
-Code: `functions/shared/calc.js`, tested by `node functions/shared/calc.test.js`.
+
+`absHumidity = 6.112 * exp(17.67*T/(T+243.5)) * RH * 2.1674 / (273.15 + T)` (g/m3), rounded to 2 decimals and stored as `absHumidity`.
+The status is chosen from the **rounded** value: below 6 = **TOO DRY**, 6 up to (not including) 10 = **STABLE**, 10 or higher = **TOO MOIST**.
+Code: `functions/shared/calc.js`, checked by `node functions/shared/calc.test.js`.
 
 | T (C) | RH (%) | absHumidity | status | Email alert |
 |---|---|---|---|---|
 | 20 | 50 | 8.64 | STABLE | No |
 | 22 | 75 | 14.56 | TOO MOIST | Yes |
 
-Dashboard widget: trend arrow compared with the previous reading (up if it rose by more than 0.2, down if it fell by more than 0.2, otherwise flat).
+Both test vectors were sent from Wokwi and the results match (see `docs/evidence/`).
+
+**Alert rule:** humidity outside 40 to 60 %. Event Grid advanced filter: `NumberNotInRange: data.body.humidity, 40 to 60`. Email subject: `[S06] Museum ALERT: <temperature> C, <humidity> %`.
+
+**Dashboard widget:** trend arrow for `absHumidity` compared with the previous reading: up if it rose by more than 0.2, down if it fell by more than 0.2, otherwise flat. Status colours: TOO DRY orange, STABLE green, TOO MOIST red.
 
 ## Extension: C4 Hourly summary
-TODO (write in your own words): what it does, how it works (timer `0 0 * * * *`, Cosmos SQL aggregate over the last hour, summary document with `type = "summary"`, shown on the dashboard via `getSummaries`), and why you chose it.
+
+**What it does.** A timer-triggered Function `hourlySummary` runs every hour (`0 0 * * * *`). It calculates average, minimum and maximum of temperature, humidity and `absHumidity` for the last hour and stores one document (`type = "summary"`) in the same Cosmos container. The HTTP Function `getSummaries` returns the latest summaries and the dashboard shows them under "Latest hourly summaries".
+
+**How it works.** The Function runs a Cosmos SQL query with `COUNT`, `AVG`, `MIN` and `MAX` over the readings of the last 60 minutes for my device (partition key `/deviceId`). The result is written with an output binding. I reused the existing container so I did not need extra throughput in the free-tier account.
+
+**Why I chose it.** C4 does not need a new Azure service, so it fits the free student subscription. It reuses what we learned in class (timer trigger, Cosmos DB query, HTTP API, dashboard), and I wanted to understand how aggregate queries and scheduled Functions work.
+
+**Status / evidence.** The timer Function and the `getSummaries` API are deployed and the dashboard has a section for the latest summaries. Summary documents are written only when the last hour has readings; I am still verifying the stored summary document. 
 
 ## Problems and solutions
-1. TODO
-2. TODO
-3. TODO
+
+1. **Gmail connector refused by Azure.** Saving the Logic App failed with `GmailConnectorPolicyViolation`: the Gmail connector cannot be used together with the Event Grid connector. I replaced it with the SMTP connector (`smtp.gmail.com`, port 587, SSL) and a Google app password.
+2. **Function App creation failed with Node 20.** Azure rejected Node 20 because it reached end of life, so no Function App was created and the deployment failed. I recreated it with a supported Node version and redeployed.
+3. **MQTT `rc=5` (not authorized) from Wokwi.** The device login worked from my laptop, so the problem was in the sketch. The SAS token had an extra space at the start and the host name case did not match. I generated a new SAS token with the device key and the lower-case host name, and checked its length in the serial monitor.
+4. **Free-tier Cosmos DB limit.** The free account has 1000 RU/s in total and already had containers. I did not create a new container; I reused `iotdb/telemetry` (partition key `/deviceId`) and changed the database and container names in the Functions.
+5. **Dashboard could not connect to SignalR.** CORS had to allow the dashboard origin and credentials (`supportCredentials`), in the Function App and in the SignalR service.
+6. **Azure Monitor alert condition rejected.** The metric name `d2c.telemetry.ingress.success` contains dots, so the CLI read it as a namespace. Quoting the metric name fixed it.
+
+## Evidence (docs/evidence)
+
+TODO: adjust the file names to the files you uploaded.
+
+| Requirement | File |
+|---|---|
+| Wokwi serial monitor | `docs/evidence/wokwi-serial.png` |
+| IoT Hub metrics | `docs/evidence/iothub-metrics.png` |
+| Blob Storage with archived files | `docs/evidence/blob-archive.png` |
+| Cosmos DB document | `docs/evidence/cosmos-document.png` |
+| Dashboard 20 / 50 (STABLE) | `docs/evidence/dashboard-8.64.png` |
+| Dashboard 22 / 75 (TOO MOIST) | `docs/evidence/dashboard-14.56.png` |
+| Alert email | `docs/evidence/alert-email.png` |
+| Silent-device alert (fired) | `docs/evidence/silent-alert-fired.png` |
+| Silent-device alert (configuration) | `docs/evidence/silent-alert-config.png` |
+| Cost Management | `docs/evidence/cost-management.png` |
 
 ## Demo video
-TODO: unlisted YouTube / Google Drive link (max 5 min)
+
+TODO: paste the unlisted link here (max 5 minutes).
