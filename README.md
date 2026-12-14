@@ -71,6 +71,7 @@ Both test vectors were sent from Wokwi and the results match (see `docs/evidence
 4. **Free-tier Cosmos DB limit.** The free account has 1000 RU/s in total and already had containers. I did not create a new container; I reused `iotdb/telemetry` (partition key `/deviceId`) and changed the database and container names in the Functions.
 5. **Dashboard could not connect to SignalR.** CORS had to allow the dashboard origin and credentials (`supportCredentials`), in the Function App and in the SignalR service.
 6. **Azure Monitor alert condition rejected.** The metric name `d2c.telemetry.ingress.success` contains dots, so the CLI read it as a namespace. Quoting the metric name fixed it.
+7. **Hourly summary found no readings.** The timer Function stored nothing because its Cosmos query used the `partitionKey` option and returned zero rows. I tested the query locally with and without the option, removed the option and redeployed. The summary is now stored (3 readings, count 3).
 
 ## Evidence (docs/evidence)
 
