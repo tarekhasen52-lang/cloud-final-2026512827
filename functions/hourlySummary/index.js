@@ -19,7 +19,7 @@ module.exports = async function (context, timer) {
       { name: "@f", value: from.toISOString() },
       { name: "@t", value: to.toISOString() }
     ]
-  }, { partitionKey: DEVICE }).fetchAll();
+  }).fetchAll();
 
   const r = resources[0];
   if (!r || !r.n) { context.log("no readings in the last hour"); return; }
