@@ -61,7 +61,7 @@ Both test vectors were sent from Wokwi and the results match (see `docs/evidence
 
 **Why I chose it.** C4 does not need a new Azure service, so it fits the free student subscription. It reuses what we learned in class (timer trigger, Cosmos DB query, HTTP API, dashboard), and I wanted to understand how aggregate queries and scheduled Functions work.
 
-**Status / evidence.** The timer Function and the `getSummaries` API are deployed and the dashboard has a section for the latest summaries. Summary documents are written only when the last hour has readings; I am still verifying the stored summary document. 
+**Status / evidence.** Working. The Function runs every hour and can also be triggered manually. It stores one summary document per run and `getSummaries` returns it to the dashboard (screenshot `docs/evidence/hourly-summary.png`). Example with 3 readings of 21 C / 55 %: count 3, absHumidity avg/min/max 10.07.
 
 ## Problems and solutions
 
