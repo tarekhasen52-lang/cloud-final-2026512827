@@ -75,20 +75,21 @@ Both test vectors were sent from Wokwi and the results match (see `docs/evidence
 
 ## Evidence (docs/evidence)
 
-TODO: adjust the file names to the files you uploaded.
-
 | Requirement | File |
 |---|---|
-| Wokwi serial monitor | `docs/evidence/wokwi-serial.png` |
-| IoT Hub metrics | `docs/evidence/iothub-metrics.png` |
-| Blob Storage with archived files | `docs/evidence/blob-archive.png` |
-| Cosmos DB document | `docs/evidence/cosmos-document.png` |
-| Dashboard 20 / 50 (STABLE) | `docs/evidence/dashboard-8.64.png` |
-| Dashboard 22 / 75 (TOO MOIST) | `docs/evidence/dashboard-14.56.png` |
-| Alert email | `docs/evidence/alert-email.png` |
-| Silent-device alert (fired) | `docs/evidence/silent-alert-fired.png` |
-| Silent-device alert (configuration) | `docs/evidence/silent-alert-config.png` |
-| Cost Management | `docs/evidence/cost-management.png` |
+| 1. Wokwi serial monitor | `docs/evidence/wokwi-serial.png` |
+| 2. IoT Hub metrics | `docs/evidence/iothub-metrics.png` |
+| 3. Blob Storage with archived files | `docs/evidence/blob-archive.png` |
+| 4. Cosmos DB document | `docs/evidence/cosmos-document.png` |
+| 5. Function log stream (processTelemetry) | `docs/evidence/function-log-stream.png` |
+| 6. Dashboard 20 / 50 (STABLE, arrow down) | `docs/evidence/dashboard-8.64.png` |
+| 6. Dashboard 22 / 75 (TOO MOIST, arrow up) | `docs/evidence/dashboard-14.56.png` |
+| 7. Alert email from the Logic App | `docs/evidence/alert-email.png` |
+| 8. Silent-device alert: fired alert and rule configuration | `docs/evidence/silent-alert-fired.png`, `docs/evidence/silent-alert-config.png` |
+| 9. Extension (hourly summary) | `docs/evidence/hourly-summary.png` |
+| 10. Cost Management | `docs/evidence/cost-management.png` |
+
+Note for item 8: the alert fired in Azure Monitor and notifies `tarekhasen52@gmail.com` through the action group `ag-s06`. I could not find the notification email in my inbox, so I added the fired alert and the rule configuration instead.
 
 ## Demo video
 
